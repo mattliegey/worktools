@@ -136,6 +136,11 @@
     var n = filledCount(c);
     entryCountEl.textContent = n + (n === 1 ? " entry" : " entries");
 
+    // The focused row carries the total too, so it stays readable with the
+    // keyboard up even if the bar at the top is off screen.
+    var activeRow = listEl.querySelector(".tally-row.is-active .rt-value");
+    if (activeRow) activeRow.textContent = fmt(totalOf(c));
+
     // Refresh just this count's card, so the strip stays correct without a
     // full re-render stealing focus from the input being typed into.
     var card = cardsEl.querySelector('.count-card[data-id="' + c.id + '"]');
@@ -170,8 +175,19 @@
     del.textContent = "×";
     del.setAttribute("aria-label", "Remove tally " + (index + 1));
 
+    var rt = document.createElement("span");
+    rt.className = "row-total";
+    var rtl = document.createElement("span");
+    rtl.className = "rt-label";
+    rtl.textContent = "Total";
+    var rtv = document.createElement("span");
+    rtv.className = "rt-value";
+    rt.appendChild(rtl);
+    rt.appendChild(rtv);
+
     row.appendChild(num);
     row.appendChild(input);
+    row.appendChild(rt);
     row.appendChild(del);
     return row;
   }
@@ -229,6 +245,26 @@
     active().title = titleEl.value;
     updateTotals();
     save();
+  });
+
+  // Mark the row being typed into, and seed its copy of the total.
+  on(listEl, "focusin", function (e) {
+    var input = e.target.closest ? e.target.closest(".tally-input") : null;
+    if (!input) return;
+    Array.prototype.forEach.call(listEl.children, function (r) {
+      r.classList.remove("is-active");
+    });
+    var row = input.closest(".tally-row");
+    if (row) {
+      row.classList.add("is-active");
+      var v = row.querySelector(".rt-value");
+      if (v) v.textContent = fmt(totalOf(active()));
+    }
+  });
+
+  on(listEl, "focusout", function (e) {
+    var row = e.target.closest ? e.target.closest(".tally-row") : null;
+    if (row) row.classList.remove("is-active");
   });
 
   on(listEl, "input", function (e) {
@@ -302,62 +338,12 @@
     renderAll();
   });
 
-  // ---- Layout --------------------------------------------------------------
-
-  // feedback.js appends its button to <body>. With the body now a fixed-height
-  // column, a stray child would become a row of its own and sit below the
-  // scroll area permanently. Move it inside the scroller so it stays at the
-  // end of the page content, where it belongs.
-  // Size the shell to what the user can actually see. With the keyboard up the
-  // visual viewport is far shorter than the layout viewport; matching it keeps
-  // the whole tool — the total bar included — inside the visible strip, and
-  // leaves nothing for the browser to scroll out from under us.
-  function fitShell() {
-    var vv = window.visualViewport;
-    if (!vv) return;                      // no API: the CSS height stands
-    document.body.style.height = vv.height + "px";
-    // Belt and braces: if the visible area has still been pushed down, follow it.
-    var y = Math.max(0, vv.offsetTop || 0);
-    document.body.style.transform = y ? "translateY(" + y + "px)" : "";
-    keepFocusVisible();
-  }
-
-  // After the shell shrinks, the box being typed into can fall below the fold
-  // of the (now shorter) list.
-  function keepFocusVisible() {
-    var el = document.activeElement;
-    if (el && el.classList && el.classList.contains("tally-input") && el.scrollIntoView) {
-      el.scrollIntoView({ block: "nearest" });
-    }
-  }
-
-  function adoptFeedbackButton() {
-    var scroller = document.getElementById("appScroll");
-    var fb = document.querySelector(".wt-fb-wrap");
-    if (scroller && fb && fb.parentNode !== scroller) scroller.appendChild(fb);
-  }
-
   // ---- Init ----------------------------------------------------------------
 
   load();
   ensureTrailingBlankOnLoad();
   renderAll();
-  fitShell();
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", fitShell);
-    window.visualViewport.addEventListener("scroll", fitShell);
-  }
-  window.addEventListener("orientationchange", fitShell);
-  // The keyboard opens on focus, which is when the viewport changes.
-  document.addEventListener("focusin", fitShell);
-  document.addEventListener("focusout", fitShell);
 
-  adoptFeedbackButton();
-  // feedback.js is deferred, so its button arrives after this script runs.
-  if (window.MutationObserver) {
-    new MutationObserver(adoptFeedbackButton)
-      .observe(document.body, { childList: true });
-  }
 
   function ensureTrailingBlankOnLoad() {
     state.counts.forEach(function (c) {

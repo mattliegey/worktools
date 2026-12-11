@@ -56,22 +56,12 @@
        keyboard is open — but that correction lands a frame late and the bar
        visibly dips and slides back. Taking the bar out of the scroll entirely
        removes the problem rather than patching it. */
-    html { height: 100%; }
-    body {
-      /* Starting point only. Where the browser exposes a visual viewport the
-         script sets this to its real height, because 100dvh follows the
-         collapsing toolbar but NOT the on-screen keyboard: with the keyboard
-         up the page stays full height while only the top part is visible, and
-         the bar ends up above the visible area. */
-      height: 100vh; height: 100dvh;
-      display: flex; flex-direction: column; overflow: hidden;
-    }
-    .app-scroll {
-      flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain;
-      -webkit-overflow-scrolling: touch;
-    }
+    /* The page scrolls normally. Earlier versions fixed the body height and
+       scrolled an inner div, which stopped the browser from scrolling the
+       focused box into view above the keyboard and left dead space on screen.
+       Nothing here sizes itself to the viewport any more. */
     .total-bar {
-      flex: none; z-index: 2;
+      position: sticky; top: 0; z-index: 2;
       background: var(--accent); color: var(--accent-text);
       padding: 11px 20px 11px; padding-top: calc(11px + env(safe-area-inset-top, 0px));
       box-shadow: 0 2px 12px rgba(16, 24, 40, 0.22);
@@ -100,7 +90,24 @@
 
     /* --- Tally rows -------------------------------------------------------- */
     .tally-list { display: flex; flex-direction: column; gap: 8px; }
-    .tally-row { display: flex; align-items: center; gap: 8px; }
+    .tally-row { display: flex; align-items: center; gap: 8px; position: relative; }
+    /* Shown only on the row that has focus. The browser always scrolls the
+       focused box into view, so a total sitting on that same line is visible
+       whatever the keyboard is doing — no viewport arithmetic involved. */
+    .row-total {
+      position: absolute; right: 58px; top: 50%; transform: translateY(-50%);
+      display: flex; align-items: baseline; gap: 5px;
+      pointer-events: none; opacity: 0; transition: opacity 0.12s ease;
+    }
+    .tally-row.is-active .row-total { opacity: 1; }
+    .row-total .rt-label {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .row-total .rt-value {
+      font-size: 1rem; font-weight: 700; color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
     .tally-num {
       width: 30px; flex: none; text-align: right;
       color: var(--text-muted); font-size: 0.85rem; font-variant-numeric: tabular-nums;
@@ -145,7 +152,6 @@
       <span class="tb-value" id="totalValue">0</span>
     </div>
   </div>
-  <div class="app-scroll" id="appScroll">
   <div class="wrap inv-wrap">
     <header class="site-header">
       <a class="back-link" href="../../">&larr; WorkTools</a>
@@ -174,13 +180,13 @@
       </div>
 
       <p class="hint">Type a number in the last box and another appears. Press Enter to jump to the
-        next one. The total stays pinned at the top as you scroll. Everything saves on this device
-        as you type — no sign-in, works with no signal.</p>
+        next one. The total sits at the top as you scroll, and also shows inside the box you're
+        typing in, so the keyboard can never hide it. Everything saves on this device as you
+        type — no sign-in, works with no signal.</p>
     </main>
   </div>
-  </div>
 
-  <script src="count.js?v=6"></script>
+  <script src="count.js?v=7"></script>
   <script src="../../assets/feedback-config.js"></script>
   <script src="../../assets/feedback.js" defer></script>
   <script src="../../assets/analytics.js" defer></script>
