@@ -304,35 +304,14 @@
 
   // ---- Layout --------------------------------------------------------------
 
-  // The total bar is position:fixed, so it is out of the document flow and
-  // would otherwise sit on top of the page. Reserve exactly its height —
-  // measured, not hard-coded, since it changes with notch inset, text wrapping
-  // and font scaling.
-  function syncBarSpace() {
-    var bar = document.getElementById("totalBar");
-    if (!bar) return;
-    document.body.style.paddingTop = bar.offsetHeight + "px";
-  }
-
-  // iOS Safari positions a fixed element against the LAYOUT viewport, but what
-  // you actually see is the VISUAL viewport. As Safari's toolbar collapses and
-  // expands while you scroll, the two drift apart and a fixed top bar slides
-  // out of sight — the total vanishing on scroll. Offsetting the bar by the
-  // visual viewport's own offset keeps it glued to what is really on screen.
-  // Where fixed already behaves (desktop, Android) offsetTop is 0 and this
-  // does nothing.
-  var pinQueued = false;
-  function pinBar() {
-    if (pinQueued) return;
-    pinQueued = true;
-    window.requestAnimationFrame(function () {
-      pinQueued = false;
-      var bar = document.getElementById("totalBar");
-      var vv = window.visualViewport;
-      if (!bar || !vv) return;
-      var y = Math.max(0, vv.offsetTop || 0);
-      bar.style.transform = y ? "translateY(" + y + "px)" : "";
-    });
+  // feedback.js appends its button to <body>. With the body now a fixed-height
+  // column, a stray child would become a row of its own and sit below the
+  // scroll area permanently. Move it inside the scroller so it stays at the
+  // end of the page content, where it belongs.
+  function adoptFeedbackButton() {
+    var scroller = document.getElementById("appScroll");
+    var fb = document.querySelector(".wt-fb-wrap");
+    if (scroller && fb && fb.parentNode !== scroller) scroller.appendChild(fb);
   }
 
   // ---- Init ----------------------------------------------------------------
@@ -340,23 +319,11 @@
   load();
   ensureTrailingBlankOnLoad();
   renderAll();
-  syncBarSpace();
-  window.addEventListener("resize", syncBarSpace);
-  window.addEventListener("orientationchange", syncBarSpace);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener("scroll", pinBar);
-    window.visualViewport.addEventListener("resize", pinBar);
-  }
-  window.addEventListener("scroll", pinBar, { passive: true });
-  // The drift starts the moment the on-screen keyboard opens, which is the
-  // moment a tally box takes focus — correct the bar then rather than waiting
-  // for the first scroll, and again when the keyboard closes.
-  document.addEventListener("focusin", pinBar);
-  document.addEventListener("focusout", pinBar);
-  pinBar();
-  var barEl = document.getElementById("totalBar");
-  if (window.ResizeObserver && barEl) {
-    new ResizeObserver(syncBarSpace).observe(barEl);
+  adoptFeedbackButton();
+  // feedback.js is deferred, so its button arrives after this script runs.
+  if (window.MutationObserver) {
+    new MutationObserver(adoptFeedbackButton)
+      .observe(document.body, { childList: true });
   }
 
   function ensureTrailingBlankOnLoad() {

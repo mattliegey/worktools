@@ -47,16 +47,26 @@
       font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
     }
 
-    /* --- Floating total ---------------------------------------------------- */
-    /* position: fixed, not sticky. Sticky silently stops working if any
-       ancestor ever gets an overflow/transform/filter, and it can only stick
-       inside its own parent's box; fixed is pinned to the viewport itself and
-       cannot be broken that way.
-       Pinned to the top rather than the bottom because the on-screen keyboard
-       is open almost continuously while keying in tallies and covers a bottom
-       bar. padding-top clears the notch on phones (viewport-fit=cover). */
+    /* --- Always-visible total ----------------------------------------------- */
+    /* The page itself does not scroll: the body is a fixed-height column, the
+       bar is an ordinary row in it, and only the list below scrolls. Nothing
+       the bar sits in ever moves, so it cannot drift.
+       Earlier versions pinned it with position:fixed and nudged it back when
+       the visual viewport diverged — which it does on iOS whenever the
+       keyboard is open — but that correction lands a frame late and the bar
+       visibly dips and slides back. Taking the bar out of the scroll entirely
+       removes the problem rather than patching it. */
+    html { height: 100%; }
+    body {
+      height: 100vh; height: 100dvh;   /* dvh follows the collapsing toolbar */
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .app-scroll {
+      flex: 1 1 auto; overflow-y: auto; overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+    }
     .total-bar {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      flex: none; z-index: 2;
       background: var(--accent); color: var(--accent-text);
       padding: 11px 20px 11px; padding-top: calc(11px + env(safe-area-inset-top, 0px));
       box-shadow: 0 2px 12px rgba(16, 24, 40, 0.22);
@@ -130,6 +140,7 @@
       <span class="tb-value" id="totalValue">0</span>
     </div>
   </div>
+  <div class="app-scroll" id="appScroll">
   <div class="wrap inv-wrap">
     <header class="site-header">
       <a class="back-link" href="../../">&larr; WorkTools</a>
@@ -162,8 +173,9 @@
         as you type — no sign-in, works with no signal.</p>
     </main>
   </div>
+  </div>
 
-  <script src="count.js?v=4"></script>
+  <script src="count.js?v=5"></script>
   <script src="../../assets/feedback-config.js"></script>
   <script src="../../assets/feedback.js" defer></script>
   <script src="../../assets/analytics.js" defer></script>
