@@ -348,6 +348,11 @@
     window.visualViewport.addEventListener("resize", pinBar);
   }
   window.addEventListener("scroll", pinBar, { passive: true });
+  // The drift starts the moment the on-screen keyboard opens, which is the
+  // moment a tally box takes focus — correct the bar then rather than waiting
+  // for the first scroll, and again when the keyboard closes.
+  document.addEventListener("focusin", pinBar);
+  document.addEventListener("focusout", pinBar);
   pinBar();
   var barEl = document.getElementById("totalBar");
   if (window.ResizeObserver && barEl) {
