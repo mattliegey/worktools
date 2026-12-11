@@ -39,12 +39,15 @@
   // existing design system and light/dark mode automatically, with fallbacks
   // in case the widget is ever used on a page without style.css.
   var css = [
-    ".wt-fb-btn{position:fixed;right:16px;bottom:16px;z-index:2147483000;",
-    "display:inline-flex;align-items:center;gap:6px;padding:10px 14px;",
+    // Sits at the end of the page rather than floating: a fixed pill covers
+    // page content, which it did on the inventory tool's tally rows.
+    ".wt-fb-wrap{display:flex;justify-content:center;",
+    "padding:8px 20px calc(36px + env(safe-area-inset-bottom,0px));}",
+    ".wt-fb-btn{display:inline-flex;align-items:center;gap:6px;",
+    "padding:10px 18px;min-height:44px;",
     "font:inherit;font-size:0.9rem;font-weight:600;cursor:pointer;",
     "color:var(--accent-text,#fff);background:var(--accent,#2f6fed);",
-    "border:1px solid var(--accent,#2f6fed);border-radius:999px;",
-    "box-shadow:0 2px 8px rgba(16,24,40,0.18),0 8px 24px rgba(16,24,40,0.16);}",
+    "border:1px solid var(--accent,#2f6fed);border-radius:999px;}",
     ".wt-fb-btn:hover{filter:brightness(1.05);}",
     ".wt-fb-dialog{border:1px solid var(--border,#d9dee6);",
     "border-radius:var(--radius,12px);background:var(--surface,#fff);",
@@ -129,7 +132,10 @@
         "<p class=\"wt-fb-note\" role=\"status\" aria-live=\"polite\"></p>" +
       "</form>";
 
-    document.body.appendChild(btn);
+    var wrap = document.createElement("div");
+    wrap.className = "wt-fb-wrap";
+    wrap.appendChild(btn);
+    document.body.appendChild(wrap);
     document.body.appendChild(dialog);
 
     typeButtons = Array.prototype.slice.call(dialog.querySelectorAll(".wt-fb-type"));
