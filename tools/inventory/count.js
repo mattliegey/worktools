@@ -262,15 +262,6 @@
     save();
   });
 
-  document.getElementById("addRowBtn").addEventListener("click", function () {
-    var c = active();
-    c.entries.push("");
-    listEl.appendChild(makeRow("", c.entries.length - 1));
-    save();
-    var rows = listEl.children;
-    rows[rows.length - 1].querySelector(".tally-input").focus();
-  });
-
   document.getElementById("newCountBtn").addEventListener("click", function () {
     var c = newCount();
     state.counts.push(c);
