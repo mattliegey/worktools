@@ -215,13 +215,23 @@
 
   // ---- Events --------------------------------------------------------------
 
-  titleEl.addEventListener("input", function () {
+  // Bind only if the element is actually in the page. Browsers cache the HTML
+  // and the JS separately, so for a few minutes after a deploy a visitor can
+  // hold a new page with an old script (or the reverse). Without this guard a
+  // single reference to a removed element throws and kills the whole script —
+  // which blanks the cards and the tally rows, not just the missing button.
+  function on(el, evt, fn) {
+    if (el && el.addEventListener) el.addEventListener(evt, fn);
+  }
+
+
+  on(titleEl, "input", function () {
     active().title = titleEl.value;
     updateTotals();
     save();
   });
 
-  listEl.addEventListener("input", function (e) {
+  on(listEl, "input", function (e) {
     var input = e.target.closest(".tally-input");
     if (!input) return;
     var i = indexOfRow(input.closest(".tally-row"));
@@ -232,7 +242,7 @@
     save();
   });
 
-  listEl.addEventListener("keydown", function (e) {
+  on(listEl, "keydown", function (e) {
     if (e.key !== "Enter") return;
     var input = e.target.closest(".tally-input");
     if (!input) return;
@@ -243,7 +253,7 @@
     if (next) next.querySelector(".tally-input").focus();
   });
 
-  listEl.addEventListener("click", function (e) {
+  on(listEl, "click", function (e) {
     var del = e.target.closest(".tally-del");
     if (!del) return;
     var row = del.closest(".tally-row");
@@ -262,7 +272,7 @@
     save();
   });
 
-  document.getElementById("newCountBtn").addEventListener("click", function () {
+  on(document.getElementById("newCountBtn"), "click", function () {
     var c = newCount();
     state.counts.push(c);
     state.activeId = c.id;
@@ -272,7 +282,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  cardsEl.addEventListener("click", function (e) {
+  on(cardsEl, "click", function (e) {
     var card = e.target.closest(".count-card");
     if (!card || card.dataset.id === state.activeId) return;
     state.activeId = card.dataset.id;
@@ -280,7 +290,7 @@
     renderAll();
   });
 
-  document.getElementById("deleteCountBtn").addEventListener("click", function () {
+  on(document.getElementById("deleteCountBtn"), "click", function () {
     var c = active();
     var i = state.counts.indexOf(c);
     var label = displayName(c, i);
@@ -312,8 +322,9 @@
   syncBarSpace();
   window.addEventListener("resize", syncBarSpace);
   window.addEventListener("orientationchange", syncBarSpace);
-  if (window.ResizeObserver) {
-    new ResizeObserver(syncBarSpace).observe(document.getElementById("totalBar"));
+  var barEl = document.getElementById("totalBar");
+  if (window.ResizeObserver && barEl) {
+    new ResizeObserver(syncBarSpace).observe(barEl);
   }
 
   function ensureTrailingBlankOnLoad() {
