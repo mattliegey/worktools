@@ -314,6 +314,27 @@
     document.body.style.paddingTop = bar.offsetHeight + "px";
   }
 
+  // iOS Safari positions a fixed element against the LAYOUT viewport, but what
+  // you actually see is the VISUAL viewport. As Safari's toolbar collapses and
+  // expands while you scroll, the two drift apart and a fixed top bar slides
+  // out of sight — the total vanishing on scroll. Offsetting the bar by the
+  // visual viewport's own offset keeps it glued to what is really on screen.
+  // Where fixed already behaves (desktop, Android) offsetTop is 0 and this
+  // does nothing.
+  var pinQueued = false;
+  function pinBar() {
+    if (pinQueued) return;
+    pinQueued = true;
+    window.requestAnimationFrame(function () {
+      pinQueued = false;
+      var bar = document.getElementById("totalBar");
+      var vv = window.visualViewport;
+      if (!bar || !vv) return;
+      var y = Math.max(0, vv.offsetTop || 0);
+      bar.style.transform = y ? "translateY(" + y + "px)" : "";
+    });
+  }
+
   // ---- Init ----------------------------------------------------------------
 
   load();
@@ -322,6 +343,12 @@
   syncBarSpace();
   window.addEventListener("resize", syncBarSpace);
   window.addEventListener("orientationchange", syncBarSpace);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("scroll", pinBar);
+    window.visualViewport.addEventListener("resize", pinBar);
+  }
+  window.addEventListener("scroll", pinBar, { passive: true });
+  pinBar();
   var barEl = document.getElementById("totalBar");
   if (window.ResizeObserver && barEl) {
     new ResizeObserver(syncBarSpace).observe(barEl);
