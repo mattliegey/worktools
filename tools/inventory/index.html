@@ -49,16 +49,23 @@
       font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
     }
 
-    /* --- Sticky total ---------------------------------------------------- */
-    /* Pinned to the top, not the bottom: on a phone the keyboard is open
-       almost continuously while keying in tallies, and it covers a fixed
-       bottom bar. */
+    /* --- Floating total ---------------------------------------------------- */
+    /* position: fixed, not sticky. Sticky silently stops working if any
+       ancestor ever gets an overflow/transform/filter, and it can only stick
+       inside its own parent's box; fixed is pinned to the viewport itself and
+       cannot be broken that way.
+       Pinned to the top rather than the bottom because the on-screen keyboard
+       is open almost continuously while keying in tallies and covers a bottom
+       bar. padding-top clears the notch on phones (viewport-fit=cover). */
     .total-bar {
-      position: sticky; top: 0; z-index: 20;
-      display: flex; align-items: center; gap: 10px;
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
       background: var(--accent); color: var(--accent-text);
-      border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px;
-      box-shadow: var(--shadow);
+      padding: 11px 20px 11px; padding-top: calc(11px + env(safe-area-inset-top, 0px));
+      box-shadow: 0 2px 12px rgba(16, 24, 40, 0.22);
+    }
+    .total-bar-inner {
+      max-width: 640px; margin: 0 auto;
+      display: flex; align-items: center; gap: 10px;
     }
     .total-bar .tb-label {
       font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;
@@ -116,6 +123,15 @@
   </style>
 </head>
 <body>
+  <div class="total-bar" id="totalBar" role="status" aria-live="polite">
+    <div class="total-bar-inner">
+      <span class="tb-left">
+        <span class="tb-label">Total</span>
+        <span class="tb-count" id="entryCount"></span>
+      </span>
+      <span class="tb-value" id="totalValue">0</span>
+    </div>
+  </div>
   <div class="wrap inv-wrap">
     <header class="site-header">
       <a class="back-link" href="../../">&larr; WorkTools</a>
@@ -132,13 +148,6 @@
       </div>
       <div class="count-cards" id="countCards"></div>
 
-      <div class="total-bar" role="status" aria-live="polite">
-        <span class="tb-left">
-          <span class="tb-label">Total</span>
-          <span class="tb-count" id="entryCount"></span>
-        </span>
-        <span class="tb-value" id="totalValue">0</span>
-      </div>
 
       <label class="sr-only" for="countTitle" style="position:absolute;left:-9999px;">Count name</label>
       <input id="countTitle" class="title-input" type="text" placeholder="What are you counting?"

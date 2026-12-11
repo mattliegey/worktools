@@ -301,11 +301,29 @@
     renderAll();
   });
 
+  // ---- Layout --------------------------------------------------------------
+
+  // The total bar is position:fixed, so it is out of the document flow and
+  // would otherwise sit on top of the page. Reserve exactly its height —
+  // measured, not hard-coded, since it changes with notch inset, text wrapping
+  // and font scaling.
+  function syncBarSpace() {
+    var bar = document.getElementById("totalBar");
+    if (!bar) return;
+    document.body.style.paddingTop = bar.offsetHeight + "px";
+  }
+
   // ---- Init ----------------------------------------------------------------
 
   load();
   ensureTrailingBlankOnLoad();
   renderAll();
+  syncBarSpace();
+  window.addEventListener("resize", syncBarSpace);
+  window.addEventListener("orientationchange", syncBarSpace);
+  if (window.ResizeObserver) {
+    new ResizeObserver(syncBarSpace).observe(document.getElementById("totalBar"));
+  }
 
   function ensureTrailingBlankOnLoad() {
     state.counts.forEach(function (c) {
