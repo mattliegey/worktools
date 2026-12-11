@@ -308,6 +308,29 @@
   // column, a stray child would become a row of its own and sit below the
   // scroll area permanently. Move it inside the scroller so it stays at the
   // end of the page content, where it belongs.
+  // Size the shell to what the user can actually see. With the keyboard up the
+  // visual viewport is far shorter than the layout viewport; matching it keeps
+  // the whole tool — the total bar included — inside the visible strip, and
+  // leaves nothing for the browser to scroll out from under us.
+  function fitShell() {
+    var vv = window.visualViewport;
+    if (!vv) return;                      // no API: the CSS height stands
+    document.body.style.height = vv.height + "px";
+    // Belt and braces: if the visible area has still been pushed down, follow it.
+    var y = Math.max(0, vv.offsetTop || 0);
+    document.body.style.transform = y ? "translateY(" + y + "px)" : "";
+    keepFocusVisible();
+  }
+
+  // After the shell shrinks, the box being typed into can fall below the fold
+  // of the (now shorter) list.
+  function keepFocusVisible() {
+    var el = document.activeElement;
+    if (el && el.classList && el.classList.contains("tally-input") && el.scrollIntoView) {
+      el.scrollIntoView({ block: "nearest" });
+    }
+  }
+
   function adoptFeedbackButton() {
     var scroller = document.getElementById("appScroll");
     var fb = document.querySelector(".wt-fb-wrap");
@@ -319,6 +342,16 @@
   load();
   ensureTrailingBlankOnLoad();
   renderAll();
+  fitShell();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", fitShell);
+    window.visualViewport.addEventListener("scroll", fitShell);
+  }
+  window.addEventListener("orientationchange", fitShell);
+  // The keyboard opens on focus, which is when the viewport changes.
+  document.addEventListener("focusin", fitShell);
+  document.addEventListener("focusout", fitShell);
+
   adoptFeedbackButton();
   // feedback.js is deferred, so its button arrives after this script runs.
   if (window.MutationObserver) {

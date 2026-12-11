@@ -58,7 +58,12 @@
        removes the problem rather than patching it. */
     html { height: 100%; }
     body {
-      height: 100vh; height: 100dvh;   /* dvh follows the collapsing toolbar */
+      /* Starting point only. Where the browser exposes a visual viewport the
+         script sets this to its real height, because 100dvh follows the
+         collapsing toolbar but NOT the on-screen keyboard: with the keyboard
+         up the page stays full height while only the top part is visible, and
+         the bar ends up above the visible area. */
+      height: 100vh; height: 100dvh;
       display: flex; flex-direction: column; overflow: hidden;
     }
     .app-scroll {
@@ -175,7 +180,7 @@
   </div>
   </div>
 
-  <script src="count.js?v=5"></script>
+  <script src="count.js?v=6"></script>
   <script src="../../assets/feedback-config.js"></script>
   <script src="../../assets/feedback.js" defer></script>
   <script src="../../assets/analytics.js" defer></script>
